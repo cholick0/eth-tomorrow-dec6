@@ -32,6 +32,18 @@ function validate(entry: string): void {
   if (!/Wrong on an hourly close below \$\d/.test(entry)) {
     throw new Error('entry must name a checkable invalidation level');
   }
+  // The call must stay internally consistent with its own spot
+  // reference: a bounce target above spot, an invalidation below it.
+  const level = (re: RegExp): number => {
+    const m = entry.match(re);
+    if (!m) throw new Error('entry is missing a price level');
+    return Number(m[1].replace(/,/g, ''));
+  };
+  const spot = level(/Spot is ~\$([\d,]+)/);
+  const target = level(/tomorrow \(Mon 7 Dec\): \$([\d,]+)/);
+  const invalidation = level(/hourly close below \$([\d,]+)/);
+  if (!(target > spot)) throw new Error('bounce target must sit above spot');
+  if (!(invalidation < spot)) throw new Error('invalidation must sit below spot');
 }
 
 validate(ENTRY);
